@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FoodMate – 오늘 뭐 먹지?</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&display=swap');
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --orange: #F5A623; --orange-dark: #E09418; --orange-light: #FDF0D9;
+      --cream: #F8F4EE; --cream-dark: #EDE7DC;
+      --brown-footer: #C1956A;
+      --text-dark: #2D2D2D; --text-mid: #5A5A5A; --text-light: #9A9A9A;
+      --white: #FFFFFF;
+      --card-bg: rgba(255,255,255,0.18); --card-border: rgba(255,255,255,0.35);
+    }
+    html { scroll-behavior: smooth; }
+    body { font-family: 'Noto Sans KR', sans-serif; color: var(--text-dark); background: var(--cream); }
+
+    body.checking { visibility: hidden; }
+
+    nav {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 14px 32px; background: transparent; transition: background 0.3s;
+    }
+    nav.scrolled { background: rgba(20,10,0,0.55); backdrop-filter: blur(12px); }
+    .nav-logo {
+      display: flex; align-items: center; gap: 8px;
+      font-weight: 700; font-size: 18px; color: var(--white); text-decoration: none;
+    }
+    .nav-logo-icon {
+      width: 34px; height: 34px; background: var(--orange); border-radius: 8px;
+      display: flex; align-items: center; justify-content: center; font-size: 16px;
+    }
+    .nav-login-btn {
+      display: flex; align-items: center; gap: 6px;
+      background: var(--orange); color: var(--white); border: none; border-radius: 30px;
+      padding: 9px 20px; font-size: 14px; font-weight: 600; cursor: pointer;
+      font-family: inherit; transition: background 0.2s; text-decoration: none;
+    }
+    .nav-login-btn:hover { background: var(--orange-dark); }
+
+    #hero {
+      position: relative; min-height: 100vh;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      text-align: center; overflow: hidden;
+    }
+    .hero-bg {
+      position: absolute; inset: 0;
+      background: url('https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=1600&q=80') center/cover no-repeat;
+      filter: brightness(0.55) saturate(1.3);
+    }
+    .hero-bg::after {
+      content: ''; position: absolute; inset: 0;
+      background: linear-gradient(180deg, rgba(140,70,0,0.25) 0%, rgba(80,35,0,0.60) 100%);
+    }
+    .hero-content { position: relative; z-index: 1; padding: 0 24px; }
+    .hero-badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: rgba(255,255,255,0.18); backdrop-filter: blur(8px);
+      border: 1px solid rgba(255,255,255,0.3);
+      color: var(--white); border-radius: 30px; padding: 8px 18px;
+      font-size: 13px; font-weight: 500; margin-bottom: 24px;
+    }
+    .hero-title {
+      font-size: clamp(52px, 7vw, 88px); font-weight: 900;
+      color: var(--white); line-height: 1.1; margin-bottom: 20px; letter-spacing: -2px;
+    }
+    .hero-subtitle {
+      font-size: 16px; color: rgba(255,255,255,0.88); line-height: 1.7;
+      margin-bottom: 36px; font-weight: 400;
+    }
+    .hero-subtitle strong { font-weight: 700; color: var(--white); }
+    .hero-buttons { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; margin-bottom: 60px; }
+    .btn-primary {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: var(--orange); color: var(--white); border: none; border-radius: 50px;
+      padding: 16px 32px; font-size: 16px; font-weight: 700; cursor: pointer;
+      font-family: inherit; transition: background 0.2s, transform 0.15s; text-decoration: none;
+    }
+    .btn-primary:hover { background: var(--orange-dark); transform: translateY(-2px); }
+    .btn-secondary {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: transparent; color: var(--white);
+      border: 2px solid rgba(255,255,255,0.7); border-radius: 50px;
+      padding: 14px 30px; font-size: 16px; font-weight: 600; cursor: pointer;
+      font-family: inherit; transition: background 0.2s;
+    }
+    .btn-secondary:hover { background: rgba(255,255,255,0.1); }
+    .hero-cards { display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; }
+    .hero-card {
+      background: var(--card-bg); backdrop-filter: blur(10px);
+      border: 1px solid var(--card-border); border-radius: 16px;
+      padding: 24px 28px; min-width: 180px; text-align: center; color: var(--white);
+    }
+    .hero-card-icon { font-size: 22px; margin-bottom: 10px; opacity: 0.85; }
+    .hero-card-title { font-size: 15px; font-weight: 700; margin-bottom: 6px; }
+    .hero-card-desc { font-size: 12px; opacity: 0.75; line-height: 1.5; }
+    .hero-stat {
+      position: absolute; bottom: 36px; left: 50%; transform: translateX(-50%);
+      color: rgba(255,255,255,0.75); font-size: 13px; white-space: nowrap;
+      display: flex; align-items: center; gap: 6px;
+    }
+    .hero-stat-dot { width: 7px; height: 7px; background: var(--orange); border-radius: 50%; }
+    .scroll-arrow {
+      position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%);
+      color: rgba(255,255,255,0.5); font-size: 22px; animation: fadeUpDown 1.8s infinite;
+    }
+    @keyframes fadeUpDown {
+      0%,100% { opacity: 0.4; transform: translateX(-50%) translateY(0); }
+      50% { opacity: 1; transform: translateX(-50%) translateY(6px); }
+    }
+
+    #how { background: var(--cream); padding: 100px 24px 80px; text-align: center; }
+    .section-title { font-size: 36px; font-weight: 900; color: var(--text-dark); margin-bottom: 8px; }
+    .section-sub { font-size: 15px; color: var(--text-mid); margin-bottom: 64px; }
+    .steps {
+      display: flex; align-items: flex-start; justify-content: center;
+      max-width: 760px; margin: 0 auto 80px;
+    }
+    .step { flex: 1; display: flex; flex-direction: column; align-items: center; text-align: center; }
+    .step-connector {
+      flex: 0 0 80px; height: 2px;
+      background: linear-gradient(90deg, #E5C9A0, #E5D0B8);
+      margin-top: 44px;
+    }
+    .step-icon-wrap {
+      width: 88px; height: 88px; border-radius: 20px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 30px; margin-bottom: 20px;
+    }
+    .step-icon-wrap.s1 { background: #FDE8C0; }
+    .step-icon-wrap.s2 { background: #FBDACE; }
+    .step-icon-wrap.s3 { background: #EFE8E0; }
+    .step-num { font-size: 12px; font-weight: 700; color: var(--orange); letter-spacing: 1px; margin-bottom: 6px; }
+    .step-title { font-size: 20px; font-weight: 800; margin-bottom: 10px; }
+    .step-desc { font-size: 13px; color: var(--text-mid); line-height: 1.65; }
+
+    #pain { background: var(--cream-dark); padding: 80px 24px; text-align: center; }
+    .pain-cards {
+      display: flex; gap: 18px; justify-content: center; flex-wrap: wrap;
+      max-width: 960px; margin: 0 auto;
+    }
+    .pain-card {
+      background: var(--white); border-radius: 16px; padding: 32px 24px;
+      flex: 1; min-width: 200px; max-width: 240px; text-align: center;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.04);
+    }
+    .pain-card-icon { font-size: 26px; margin-bottom: 16px; }
+    .pain-card-text { font-size: 14px; color: var(--text-mid); line-height: 1.65; }
+
+    #cta { background: var(--white); padding: 100px 24px; text-align: center; }
+    #cta .section-title { font-size: 40px; margin-bottom: 12px; }
+    #cta .section-sub { margin-bottom: 36px; }
+
+    footer {
+      background: var(--brown-footer); padding: 28px 40px;
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+    }
+    .footer-logo {
+      display: flex; align-items: center; gap: 8px;
+      color: var(--white); font-weight: 700; font-size: 15px; text-decoration: none;
+    }
+    .footer-logo-icon {
+      width: 28px; height: 28px; background: rgba(255,255,255,0.35);
+      border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 13px;
+    }
+    .footer-copy { color: rgba(255,255,255,0.85); font-size: 13px; }
+  </style>
+</head>
+<body class="checking">
+
+  <nav id="mainNav">
+    <a href="/index.html" class="nav-logo">
+      <div class="nav-logo-icon">🍴</div>
+      FoodMate
+    </a>
+    <a href="/login.html" class="nav-login-btn">🔑 로그인</a>
+  </nav>
+
+  <section id="hero">
+    <div class="hero-bg"></div>
+    <div class="hero-content">
+      <div class="hero-badge"><span>✨</span> AI 기반 맞춤형 메뉴 추천</div>
+      <h1 class="hero-title">오늘 뭐 먹지?</h1>
+      <p class="hero-subtitle">
+        매일 반복되는 메뉴 고민, 이제 그만하세요.<br>
+        당신의 입맛과 식사 기록을 분석해 <strong>딱 맞는 음식을 추천해드려요.</strong>
+      </p>
+      <div class="hero-buttons">
+        <a href="/login.html" class="btn-primary">✦ 무료로 시작하기</a>
+        <button class="btn-secondary" onclick="document.getElementById('how').scrollIntoView({behavior:'smooth'})">
+          어떻게 작동하나요?
+        </button>
+      </div>
+      <div class="hero-cards">
+        <div class="hero-card">
+          <div class="hero-card-icon">🔆</div>
+          <div class="hero-card-title">입맛 분석</div>
+          <div class="hero-card-desc">피할 음식과 선호도를 알려주세요</div>
+        </div>
+        <div class="hero-card">
+          <div class="hero-card-icon">🕐</div>
+          <div class="hero-card-title">기록 기반</div>
+          <div class="hero-card-desc">최근 식사 패턴을 반영해요</div>
+        </div>
+        <div class="hero-card">
+          <div class="hero-card-icon">⭐</div>
+          <div class="hero-card-title">AI 추천</div>
+          <div class="hero-card-desc">당신만을 위한 맞춤 메뉴를 제안</div>
+        </div>
+      </div>
+    </div>
+    <div class="hero-stat">
+      <div class="hero-stat-dot"></div>
+      현재 12,847명이 메뉴 추천을 받았어요
+    </div>
+    <div class="scroll-arrow">↓</div>
+  </section>
+
+  <section id="how">
+    <h2 class="section-title">어떻게 작동하나요?</h2>
+    <p class="section-sub">단 3단계면 오늘의 메뉴 고민이 끝납니다</p>
+    <div class="steps">
+      <div class="step">
+        <div class="step-icon-wrap s1">👤</div>
+        <div class="step-num">STEP 01</div>
+        <div class="step-title">간편 로그인</div>
+        <div class="step-desc">이메일로 간단하게 가입하고<br>바로 시작하세요</div>
+      </div>
+      <div class="step-connector"></div>
+      <div class="step">
+        <div class="step-icon-wrap s2">✏️</div>
+        <div class="step-num">STEP 02</div>
+        <div class="step-title">입맛 입력</div>
+        <div class="step-desc">피하고 싶은 음식과<br>원하는 분위기를 알려주세요</div>
+      </div>
+      <div class="step-connector"></div>
+      <div class="step">
+        <div class="step-icon-wrap s3">🌟</div>
+        <div class="step-num">STEP 03</div>
+        <div class="step-title">추천 받기</div>
+        <div class="step-desc">AI가 당신만을 위한<br>맞춤 메뉴를 추천해드려요</div>
+      </div>
+    </div>
+  </section>
+
+  <section id="pain">
+    <h2 class="section-title">이런 고민 해보셨나요?</h2>
+    <p class="section-sub">FoodMate가 해결해드립니다</p>
+    <div class="pain-cards">
+      <div class="pain-card">
+        <div class="pain-card-icon">😊</div>
+        <div class="pain-card-text">매일 같은 메뉴만<br>반복해서 먹고 있어요</div>
+      </div>
+      <div class="pain-card">
+        <div class="pain-card-icon">⏱</div>
+        <div class="pain-card-text">메뉴 고르느라<br>30분을 허비해요</div>
+      </div>
+      <div class="pain-card">
+        <div class="pain-card-icon">😞</div>
+        <div class="pain-card-text">먹고 나면 항상<br>후회하게 돼요</div>
+      </div>
+      <div class="pain-card">
+        <div class="pain-card-icon">🍴</div>
+        <div class="pain-card-text">주변 맛집은<br>이미 다 가봤어요</div>
+      </div>
+    </div>
+  </section>
+
+  <section id="cta">
+    <h2 class="section-title">이제 메뉴 고민은 그만!</h2>
+    <p class="section-sub">지금 가입하고 AI가 추천하는 완벽한 한 끼를 경험해보세요</p>
+    <a href="/login.html" class="btn-primary" style="font-size:17px; padding:18px 40px;">
+      ✦ 무료로 시작하기
+    </a>
+  </section>
+
+  <footer>
+    <a href="/index.html" class="footer-logo">
+      <div class="footer-logo-icon">🍴</div>
+      FoodMate
+    </a>
+    <span class="footer-copy">© 2026 FoodMate. AI 기반 맞춤형 메뉴 추천 서비스</span>
+  </footer>
+
+  <script src="/api.js"></script>
+  <script>
+    (async () => {
+      await authGuard(false);
+      document.body.classList.remove('checking');
+    })();
+
+    window.addEventListener('scroll', () => {
+      document.getElementById('mainNav').classList.toggle('scrolled', window.scrollY > 60);
+    });
+  </script>
+</body>
+</html>

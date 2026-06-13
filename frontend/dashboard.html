@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>대시보드 – FoodMate</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&display=swap');
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --orange: #F5A623; --orange-dark: #E09418; --orange-light: #FDF0D9;
+      --cream: #F8F4EE; --cream-dark: #EDE7DC; --brown-footer: #C1956A;
+      --text-dark: #2D2D2D; --text-mid: #5A5A5A; --text-light: #9A9A9A;
+      --white: #FFFFFF;
+    }
+    body {
+      font-family: 'Noto Sans KR', sans-serif; color: var(--text-dark);
+      background: var(--cream); display: flex; flex-direction: column; min-height: 100vh;
+    }
+    body.checking { visibility: hidden; }
+
+    .dash-nav {
+      position: sticky; top: 0; z-index: 100; background: var(--white);
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 12px 36px; border-bottom: 1px solid rgba(0,0,0,0.06);
+      box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+    }
+    .nav-logo {
+      display: flex; align-items: center; gap: 8px;
+      font-weight: 700; font-size: 17px; color: var(--text-dark); text-decoration: none;
+    }
+    .nav-logo-icon {
+      width: 32px; height: 32px; background: var(--orange); border-radius: 8px;
+      display: flex; align-items: center; justify-content: center; font-size: 15px;
+    }
+    .nav-right { display: flex; align-items: center; gap: 12px; }
+    .user-badge {
+      display: flex; align-items: center; gap: 8px;
+      background: var(--orange-light); border: 1px solid #F0D9A0;
+      color: var(--text-dark); border-radius: 30px;
+      padding: 7px 16px 7px 8px; font-size: 14px; font-weight: 600; cursor: pointer;
+      position: relative;
+    }
+    .user-avatar {
+      width: 26px; height: 26px; background: var(--orange);
+      border-radius: 50%; color: var(--white);
+      font-size: 12px; font-weight: 800;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .user-dropdown {
+      position: absolute; top: calc(100% + 8px); right: 0;
+      background: var(--white); border-radius: 12px; min-width: 140px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.12); overflow: hidden; display: none;
+    }
+    .user-dropdown.open { display: block; }
+    .dropdown-item {
+      padding: 12px 16px; font-size: 14px; cursor: pointer; color: var(--text-dark);
+      transition: background 0.15s; display: flex; align-items: center; gap: 8px;
+    }
+    .dropdown-item:hover { background: var(--cream); }
+    .dropdown-item.danger { color: #E05050; }
+
+    .dash-body {
+      display: flex; gap: 24px; padding: 32px 40px;
+      max-width: 1200px; margin: 0 auto; width: 100%; flex: 1;
+    }
+
+    .dash-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 20px; }
+    .dash-card {
+      background: var(--white); border-radius: 20px;
+      padding: 28px 32px; box-shadow: 0 2px 16px rgba(0,0,0,0.05);
+    }
+    .dash-card-header { display: flex; align-items: center; gap: 12px; margin-bottom: 24px; }
+    .dash-card-icon-wrap {
+      width: 42px; height: 42px; background: var(--orange-light);
+      border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 19px;
+    }
+    .dash-card-title { font-size: 18px; font-weight: 800; }
+    .dash-card-sub { font-size: 13px; color: var(--text-mid); margin-top: 2px; }
+
+    .input-label { font-size: 14px; font-weight: 600; margin-bottom: 10px; color: var(--text-dark); }
+    .text-input {
+      width: 100%; border: 1.5px solid #E8E0D8; border-radius: 12px;
+      padding: 13px 16px 13px 40px; font-size: 14px; color: var(--text-dark);
+      font-family: inherit; background: #FAFAF8; outline: none; transition: border-color 0.2s;
+    }
+    .text-input:focus { border-color: var(--orange); }
+    .text-input::placeholder { color: var(--text-light); }
+    .input-wrapper { position: relative; }
+    .input-icon {
+      position: absolute; left: 14px; top: 50%; transform: translateY(-50%);
+      font-size: 14px; color: var(--text-light); pointer-events: none;
+    }
+
+    .mood-label { font-size: 14px; font-weight: 600; margin: 22px 0 12px; }
+    .mood-buttons { display: flex; gap: 10px; flex-wrap: wrap; }
+    .mood-btn {
+      display: flex; flex-direction: column; align-items: center; gap: 6px;
+      padding: 14px 18px; border: 1.5px solid #E8E0D8; border-radius: 12px;
+      background: var(--white); cursor: pointer; font-family: inherit;
+      font-size: 12px; color: var(--text-mid); min-width: 82px;
+      transition: all 0.2s;
+    }
+    .mood-btn:hover { border-color: var(--orange); background: var(--orange-light); color: var(--orange); }
+    .mood-btn.active { border-color: var(--orange); background: var(--orange-light); color: var(--orange); font-weight: 700; }
+    .mood-btn-icon { font-size: 20px; }
+
+    .recommend-btn {
+      width: 100%; margin-top: 22px; padding: 16px;
+      background: var(--cream-dark); border: none; border-radius: 12px;
+      font-size: 15px; font-weight: 700; color: var(--text-mid); cursor: pointer;
+      font-family: inherit; display: flex; align-items: center; justify-content: center; gap: 8px;
+      transition: all 0.2s;
+    }
+    .recommend-btn.ready { background: var(--orange); color: var(--white); }
+    .recommend-btn.ready:hover { background: var(--orange-dark); }
+
+    .loading-dots { display: none; justify-content: center; padding: 24px 0; gap: 6px; }
+    .loading-dots.show { display: flex; }
+    .loading-dots span {
+      width: 8px; height: 8px; background: var(--orange); border-radius: 50%;
+      animation: bounce 1.2s infinite;
+    }
+    .loading-dots span:nth-child(2) { animation-delay: 0.2s; }
+    .loading-dots span:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes bounce {
+      0%, 80%, 100% { transform: translateY(0); opacity: 0.45; }
+      40% { transform: translateY(-8px); opacity: 1; }
+    }
+
+    .result-area { display: none; margin-top: 20px; }
+    .result-area.show { display: block; }
+    .result-label {
+      font-size: 13px; font-weight: 600; color: var(--text-mid); margin-bottom: 12px;
+    }
+    .result-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 12px;
+    }
+    .result-card {
+      background: var(--orange-light); border: 1.5px solid #F0D9A8; border-radius: 14px;
+      padding: 18px 14px; text-align: center; cursor: pointer;
+      transition: transform 0.15s, box-shadow 0.15s;
+    }
+    .result-card:hover { transform: translateY(-3px); box-shadow: 0 6px 20px rgba(245,166,35,0.25); }
+    .result-card-emoji { font-size: 30px; margin-bottom: 8px; }
+    .result-card-name { font-size: 14px; font-weight: 700; margin-bottom: 4px; }
+    .result-card-reason { font-size: 11px; color: var(--text-mid); line-height: 1.5; }
+    .result-card-add {
+      margin-top: 10px; font-size: 11px; font-weight: 600; color: var(--orange);
+      opacity: 0; transition: opacity 0.2s;
+    }
+    .result-card:hover .result-card-add { opacity: 1; }
+
+    .toast {
+      position: fixed; bottom: 32px; left: 50%; transform: translateX(-50%) translateY(20px);
+      background: var(--text-dark); color: var(--white); border-radius: 30px;
+      padding: 12px 24px; font-size: 14px; font-weight: 500;
+      opacity: 0; transition: all 0.3s; pointer-events: none; z-index: 999; white-space: nowrap;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    .dash-sidebar { width: 300px; flex-shrink: 0; }
+    .sidebar-card {
+      background: var(--white); border-radius: 20px;
+      padding: 24px; box-shadow: 0 2px 16px rgba(0,0,0,0.05);
+      position: sticky; top: 80px;
+    }
+    .sidebar-header { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
+    .sidebar-icon { font-size: 18px; }
+    .sidebar-title { font-size: 16px; font-weight: 800; }
+    .sidebar-sub { font-size: 12px; color: var(--text-light); margin-bottom: 18px; }
+    .sidebar-loading { text-align: center; color: var(--text-light); font-size: 13px; padding: 20px 0; }
+
+    .history-list { display: flex; flex-direction: column; }
+    .history-item {
+      display: flex; align-items: center; gap: 12px;
+      padding: 11px 0; border-bottom: 1px solid #F2EDE6;
+    }
+    .history-item:last-child { border-bottom: none; }
+    .history-dot {
+      width: 36px; height: 36px; border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 15px; flex-shrink: 0;
+    }
+    .dot-morning { background: #FDE8C0; }
+    .dot-lunch   { background: #FDE8C0; }
+    .dot-dinner  { background: #EEE8F0; }
+    .dot-snack   { background: #FCE0D0; }
+    .history-info { flex: 1; min-width: 0; }
+    .history-name {
+      font-size: 14px; font-weight: 600;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .history-meta { display: flex; gap: 6px; margin-top: 3px; align-items: center; }
+    .history-date { font-size: 11px; color: var(--text-light); }
+    .history-tag {
+      font-size: 10px; padding: 1px 7px; border-radius: 20px; font-weight: 600;
+    }
+    .tag-morning { background: #FDE8C0; color: #B8820A; }
+    .tag-lunch   { background: #FDE8C0; color: #B8820A; }
+    .tag-dinner  { background: #EEE8F0; color: #7A5FA0; }
+    .tag-snack   { background: #FCE0D0; color: #C0551A; }
+
+    footer {
+      background: var(--brown-footer); padding: 22px 40px;
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+    }
+    .footer-logo {
+      display: flex; align-items: center; gap: 8px;
+      color: var(--white); font-weight: 700; font-size: 14px; text-decoration: none;
+    }
+    .footer-logo-icon {
+      width: 26px; height: 26px; background: rgba(255,255,255,0.35);
+      border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 12px;
+    }
+    .footer-copy { color: rgba(255,255,255,0.8); font-size: 12px; }
+  </style>
+</head>
+<body class="checking">
+
+  <nav class="dash-nav">
+    <a href="/index.html" class="nav-logo">
+      <div class="nav-logo-icon">🍴</div>
+      FoodMate
+    </a>
+    <div class="nav-right">
+      <div class="user-badge" id="userBadge" onclick="toggleDropdown()">
+        <div class="user-avatar" id="userAvatar">?</div>
+        <span id="userName">로딩 중...</span>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg>
+        <div class="user-dropdown" id="userDropdown">
+          <div class="dropdown-item">⚙️ 설정</div>
+          <div class="dropdown-item danger" onclick="doLogout()">🚪 로그아웃</div>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <div class="dash-body">
+
+    <div class="dash-main">
+      <div class="dash-card">
+        <div class="dash-card-header">
+          <div class="dash-card-icon-wrap">🎯</div>
+          <div>
+            <div class="dash-card-title">메뉴 추천 받기</div>
+            <div class="dash-card-sub">원하는 느낌을 알려주시면 맞춤 추천해드려요</div>
+          </div>
+        </div>
+
+        <div class="input-label">피하고 싶은 음식이나 재료가 있나요?</div>
+        <div class="input-wrapper">
+          <span class="input-icon">🚫</span>
+          <input id="avoidInput" class="text-input" type="text" placeholder="예: 해산물, 밀가루 음식, 매운 음식...">
+        </div>
+
+        <div class="mood-label">오늘은 어떤 느낌의 음식이 땡기세요?</div>
+        <div class="mood-buttons">
+          <button class="mood-btn" onclick="selectMood(this, 'hearty')">
+            <span class="mood-btn-icon">🍖</span>든든하게
+          </button>
+          <button class="mood-btn" onclick="selectMood(this, 'light')">
+            <span class="mood-btn-icon">🥗</span>가볍게
+          </button>
+          <button class="mood-btn" onclick="selectMood(this, 'spicy')">
+            <span class="mood-btn-icon">🌶</span>매콤하게
+          </button>
+          <button class="mood-btn" onclick="selectMood(this, 'new')">
+            <span class="mood-btn-icon">🌍</span>새로운 음식
+          </button>
+          <button class="mood-btn" onclick="selectMood(this, 'healthy')">
+            <span class="mood-btn-icon">💚</span>건강하게
+          </button>
+        </div>
+
+        <button class="recommend-btn" id="recBtn" onclick="getRecommendation()">
+          🔄 메뉴 추천받기
+        </button>
+
+        <div class="loading-dots" id="loadingDots">
+          <span></span><span></span><span></span>
+        </div>
+
+        <div class="result-area" id="resultArea">
+          <div class="result-label">✨ AI 추천 메뉴 — 클릭하면 식사 기록에 추가돼요</div>
+          <div class="result-grid" id="resultGrid"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="dash-sidebar">
+      <div class="sidebar-card">
+        <div class="sidebar-header">
+          <span class="sidebar-icon">🕐</span>
+          <div class="sidebar-title">최근 먹은 음식</div>
+        </div>
+        <div class="sidebar-sub">지난 4일간의 식사 기록</div>
+        <div id="historyList">
+          <div class="sidebar-loading">기록을 불러오는 중...</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <a href="/index.html" class="footer-logo">
+      <div class="footer-logo-icon">🍴</div>
+      FoodMate
+    </a>
+    <span class="footer-copy">© 2026 FoodMate. AI 기반 맞춤형 메뉴 추천 서비스</span>
+  </footer>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="/api.js"></script>
+  <script>
+    let currentUser = null;
+    let selectedMood = null;
+
+    (async () => {
+      currentUser = await authGuard(true);
+      if (!currentUser) return;
+
+      const initial = currentUser.name?.charAt(0) || currentUser.email?.charAt(0) || '?';
+      document.getElementById('userAvatar').textContent = initial;
+      document.getElementById('userName').textContent = currentUser.name || currentUser.email;
+
+      document.body.classList.remove('checking');
+
+      loadMealHistory();
+    })();
+
+    function toggleDropdown() {
+      document.getElementById('userDropdown').classList.toggle('open');
+    }
+    document.addEventListener('click', (e) => {
+      if (!document.getElementById('userBadge').contains(e.target)) {
+        document.getElementById('userDropdown').classList.remove('open');
+      }
+    });
+
+    async function doLogout() {
+      await api.logout();
+    }
+
+    async function loadMealHistory() {
+      try {
+        const meals = await api.getMeals(4);
+        renderHistory(meals);
+      } catch (e) {
+        document.getElementById('historyList').innerHTML =
+          '<div class="sidebar-loading">기록을 불러오지 못했어요.</div>';
+      }
+    }
+
+    const mealTimeConfig = {
+      morning: { dotClass: 'dot-morning', tagClass: 'tag-morning', emoji: '🌅', label: '아침' },
+      lunch:   { dotClass: 'dot-lunch',   tagClass: 'tag-lunch',   emoji: '🌤', label: '점심' },
+      dinner:  { dotClass: 'dot-dinner',  tagClass: 'tag-dinner',  emoji: '🌙', label: '저녁' },
+      snack:   { dotClass: 'dot-snack',   tagClass: 'tag-snack',   emoji: '🌙', label: '야식' },
+    };
+
+    function formatDate(dateStr) {
+      const d = new Date(dateStr + 'Z');
+      const kstOffset = 9 * 60 * 60 * 1000;
+      const kstDate = new Date(d.getTime() + kstOffset);
+
+      const now = new Date();
+      const kstNow = new Date(now.getTime() + kstOffset);
+
+      const toDay = (dt) => `${dt.getUTCFullYear()}-${dt.getUTCMonth()}-${dt.getUTCDate()}`;
+
+      const yesterday = new Date(kstNow.getTime() - 24 * 60 * 60 * 1000);
+
+      if (toDay(kstDate) === toDay(kstNow)) return '오늘';
+      if (toDay(kstDate) === toDay(yesterday)) return '어제';
+      return `${kstDate.getUTCMonth() + 1}월 ${kstDate.getUTCDate()}일`;
+    }
+
+    function renderHistory(meals) {
+      const list = document.getElementById('historyList');
+      if (!meals || meals.length === 0) {
+        list.innerHTML = '<div class="sidebar-loading">아직 식사 기록이 없어요.</div>';
+        return;
+      }
+      list.innerHTML = `<div class="history-list">${meals.map(meal => {
+        const cfg = mealTimeConfig[meal.meal_time] || mealTimeConfig.lunch;
+        return `
+          <div class="history-item">
+            <div class="history-dot ${cfg.dotClass}">${cfg.emoji}</div>
+            <div class="history-info">
+              <div class="history-name">${meal.name}</div>
+              <div class="history-meta">
+                <span class="history-date">${formatDate(meal.created_at)}</span>
+                <span class="history-tag ${cfg.tagClass}">${cfg.label}</span>
+              </div>
+            </div>
+          </div>`;
+      }).join('')}</div>`;
+    }
+
+    function selectMood(btn, mood) {
+      document.querySelectorAll('.mood-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      selectedMood = mood;
+      document.getElementById('recBtn').classList.add('ready');
+    }
+
+    async function getRecommendation() {
+      const avoid = document.getElementById('avoidInput').value.trim();
+
+      document.getElementById('loadingDots').classList.add('show');
+      document.getElementById('resultArea').classList.remove('show');
+      document.getElementById('recBtn').disabled = true;
+
+      try {
+        const result = await api.getRecommendation(avoid, selectedMood);
+        renderResults(result.recommendations);
+      } catch (e) {
+        showToast('추천을 가져오지 못했어요. 잠시 후 다시 시도해주세요.');
+      } finally {
+        document.getElementById('loadingDots').classList.remove('show');
+        document.getElementById('recBtn').disabled = false;
+      }
+    }
+
+    function renderResults(menus) {
+      const grid = document.getElementById('resultGrid');
+      grid.innerHTML = menus.map(m => `
+        <div class="result-card" onclick="addMeal('${m.name.replace(/'/g, "\\'")}')">
+          <div class="result-card-emoji">${m.emoji}</div>
+          <div class="result-card-name">${m.name}</div>
+          <div class="result-card-reason">${m.reason}</div>
+          <div class="result-card-add">+ 식사 기록에 추가</div>
+        </div>
+      `).join('');
+      document.getElementById('resultArea').classList.add('show');
+    }
+
+    async function addMeal(name) {
+      try {
+        await api.addMeal(name, '');
+        showToast(`"${name}" 을(를) 기록했어요! 🎉`);
+        loadMealHistory();
+      } catch (e) {
+        showToast('기록 추가에 실패했어요.');
+      }
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 2800);
+    }
+  </script>
+</body>
+</html>
