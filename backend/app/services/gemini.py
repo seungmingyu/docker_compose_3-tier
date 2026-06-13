@@ -21,7 +21,7 @@ def call_gemini(prompt: str) -> str:
     generate_content_config = types.GenerateContentConfig(
         temperature=1.2,
         max_output_tokens=750,
-        thinking_config=types.ThinkingConfig(thinking_budget=-1),
+        thinking_config=types.ThinkingConfig(thinking_budget=0),
         system_instruction=[
             types.Part.from_text(text="""당신은 음식 추천 AI입니다.
 사용자의 최근 식사 기록과 선호도를 바탕으로 메뉴를 추천해주세요.
